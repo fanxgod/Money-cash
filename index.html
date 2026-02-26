@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Oreo Reward Gateway</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+
+<style>
+:root{
+    --oreo-blue:#0057b8;
+    --milk:#ffffff;
+    --dark:#001021;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+    font-family:'Inter',sans-serif;
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    overflow:hidden;
+    background:linear-gradient(135deg,#003b8e,#007bff);
+}
+
+/* OREO BACKGROUND */
+.oreo-bg{
+    position:absolute;
+    width:100%;
+    height:100%;
+    background: #003b8e;
+    opacity:0.25;
+    z-index:1;
+}
+
+.milk-overlay{
+    position:absolute;
+    width:100%;
+    height:100%;
+    background:radial-gradient(circle at center, rgba(255,255,255,0.15), transparent 60%);
+    z-index:2;
+}
+
+.top-banner{
+    position:absolute;
+    top:30px;
+    text-align:center;
+    z-index:5;
+    width:100%;
+}
+
+.top-banner h1{
+    font-size:28px;
+    font-weight:900;
+    color:#fff;
+    letter-spacing:5px;
+    text-shadow:0 0 20px #00c3ff;
+}
+
+.top-banner p{
+    color:#fff;
+    font-size:14px;
+    margin-top:8px;
+    letter-spacing:2px;
+}
+
+.glass-box{
+    position:relative;
+    z-index:10;
+    width:90%;
+    max-width:380px;
+    padding:40px 25px;
+    background:rgba(255,255,255,0.05);
+    backdrop-filter:blur(20px);
+    border-radius:25px;
+    border:1px solid rgba(255,255,255,0.2);
+    text-align:center;
+    display:none;
+    animation:fadeIn 0.6s ease forwards;
+}
+
+.active{display:block;}
+
+@keyframes fadeIn{
+    from{opacity:0;transform:translateY(20px);}
+    to{opacity:1;transform:translateY(0);}
+}
+
+h2{ color:#fff; margin-bottom:25px; letter-spacing:4px; }
+.main-title{ color:#fff; font-size:2rem; font-weight:900; margin-bottom:10px; }
+.sub-title{ color:#fff; margin-bottom:15px; }
+
+input{
+    width:100%; padding:15px; margin-bottom:15px;
+    border-radius:12px; border:none; outline:none;
+    text-align:center; background:rgba(0,0,0,0.6); color:#fff;
+}
+
+.btn-main{
+    width:100%; padding:15px; border-radius:12px;
+    border:2px solid #fff; background:transparent; color:#fff;
+    font-weight:bold; cursor:pointer; transition:0.3s;
+}
+
+.btn-main:hover{ background:#fff; color:#0057b8; }
+
+.referral-link{ display:inline-block; margin-top:15px; font-size:12px; color:#fff; cursor:pointer; }
+
+#success-popup{
+    display:none; position:fixed; top:20px; left:50%; transform:translateX(-50%);
+    background:#2ecc71; color:#fff; padding:15px 25px; border-radius:10px;
+    z-index:100; font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="oreo-bg"></div>
+<div class="milk-overlay"></div>
+
+<div class="top-banner">
+    <h1>DIP • TWIST • WIN</h1>
+    <p>Play Oreo Reward Game & Get Surprise</p>
+</div>
+
+<div id="success-popup">Reward Sent Successfully!</div>
+
+<div class="glass-box active" id="view1">
+    <h2>REGISTER</h2>
+    <input type="text" id="reg-user" placeholder="USERNAME">
+    <input type="password" id="reg-pass" placeholder="PASSWORD">
+    <button class="btn-main" onclick="toPromo()">CONTINUE</button>
+    <a class="referral-link" onclick="showView('view-access')">REFERRAL PROGRAM</a>
+</div>
+
+<div class="glass-box" id="view-access">
+    <h2>ACCESS CODE</h2>
+    <input type="text" id="access-input" placeholder="ACCESS CODE">
+    <button class="btn-main" onclick="checkAccess()">VERIFY CODE</button>
+    <a class="referral-link" onclick="showView('view1')">BACK</a>
+</div>
+
+<div class="glass-box" id="view2">
+    <h2>PROMO CODE</h2>
+    <input type="text" id="promo-input" placeholder="ENTER CODE">
+    <button class="btn-main" onclick="checkPromo()">UNLOCK ACCESS</button>
+</div>
+
+<div class="glass-box" id="view3">
+    <h1 class="main-title">TRY YOUR LUCK</h1>
+    <p class="sub-title">Pay ₹10 & Win Reward</p>
+    <button class="btn-main" onclick="startPayment()">PAY ₹10 NOW</button>
+</div>
+
+<div class="glass-box" id="view4">
+    <h1 class="main-title">YOU WON <span id="reward-amt" style="color:#ffd700;">0</span> RS</h1>
+    <p style="color: #fff; margin-bottom: 15px;">Enter UPI ID to Claim</p>
+    <input type="text" id="upi-id" placeholder="example@upi">
+    <button class="btn-main" onclick="finalClaim()">SUBMIT REWARD</button>
+</div>
+
+<script>
+let usedUPIs = JSON.parse(localStorage.getItem('blockedUPIs')) || [];
+
+window.onload = function() {
+    if (window.location.hash === "#reward") {
+        generateReward();
+        showView('view4');
+    }
+};
+
+function showView(viewId){
+    document.querySelectorAll('.glass-box').forEach(box=>box.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+}
+
+function toPromo(){
+    const user=document.getElementById('reg-user').value;
+    const pass=document.getElementById('reg-pass').value;
+    if(user.trim()===""||pass.trim()===""){
+        alert("Enter Username & Password");
+    }else{
+        showView('view2');
+    }
+}
+
+function checkAccess(){
+    if(document.getElementById('access-input').value==="9446"){
+        showView('view2');
+    }else{
+        alert("Invalid Code");
+    }
+}
+
+function checkPromo(){
+    if(document.getElementById('promo-input').value.toUpperCase()==="ANNIVERSARY10"){
+        showView('view3');
+    }else{
+        alert("Wrong Promo Code");
+    }
+}
+
+function startPayment(){
+    const cashfreeLink = "https://payments.cashfree.com/links?code=ja0j00i9jhb0_AAAAAAASht0";
+    window.location.href = cashfreeLink;
+}
+
+function generateReward() {
+    const randomReward = Math.floor(Math.random()*(50-10+1))+10;
+    document.getElementById('reward-amt').innerText = randomReward;
+}
+
+function finalClaim(){
+    const upi=document.getElementById('upi-id').value.trim().toLowerCase();
+    const upiRegex = /^[\w.-]+@[a-zA-Z]{3,}$/;
+
+    if(!upiRegex.test(upi)) {
+        alert("Enter a valid UPI ID");
+        return;
+    }
+
+    if(usedUPIs.includes(upi)){
+        alert("UPI Already Used");
+        return;
+    }
+
+    usedUPIs.push(upi);
+    localStorage.setItem('blockedUPIs',JSON.stringify(usedUPIs));
+    document.getElementById('success-popup').style.display='block';
+    
+    setTimeout(() => { 
+        window.location.href = "https://youtube.com/@techofferstoday";
+    }, 4000);
+}
+</script>
+
+</body>
+</html>
